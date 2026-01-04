@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Employee Tracking System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.5.0/socket.io.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.min.js"></script>
+    <link rel="stylesheet" href="/static/css/statistics.css">
+</head>
+<body>
+    <div>
+        <input type="file" id="videoUpload" accept="video/*">
+        <button onclick="uploadVideo()">Upload Video</button>
+    </div>
+    
+    <div class="video-container">
+        <img id="videoFrame" src="" alt="Video Feed">
+        <canvas id="roiCanvas"></canvas>
+    </div>
+    
+    <div class="roi-controls">
+        <button onclick="startDrawingROI()">Add ROI</button>
+        <button onclick="removeLastROI()">Remove Last ROI</button>
+        <button onclick="generateReport()">Generate Report</button>
+    </div>
+    
+    <div id="dashboard">
+        <h3>Zone Statistics</h3>
+        <div id="zoneCounts"></div>
+    </div>
+
+    <script src="/static/js/statistics.js"></script>
+    <script>
+        const socket = io();
+        const videoFrame = document.getElementById('videoFrame');
+        const canvas = document.getElementById('roiCanvas');
+        const ctx = canvas.getContext('2d');
+        let drawing = false;
+        let startX, startY;
+        let rois = [];
+
+        socket.on('video_frame', (data) => {
+            videoFrame.src = 'data:image/jpeg;base64,' + Buffer.from(data.frame, 'hex').toString('base64');
+            updateDashboard(data.counts);
+        });
+
+        socket.on('roi_updated', (data) => {
+            rois = data.rois;
+            drawROIs();
+        });
+
+        socket.on('error', (data) => {
+            alert(data.message);
+        });
+
+        function uploadVideo() {
+            const fileInput = document.getElementById('videoUpload');
+            const file = fileInput.files[0];
+            if (file) {
+                const formData = new FormData();
+                formData.append('file', file);
+                fetch('/upload_video', {
+                    method: 'POST',
+                    body: formData
+                }).then(response => response.json())
+                  .then(data => {
+                      if (data.status === 'success') {
+                          alert('Video uploaded successfully');
+                      } else {
+                          alert('Upload failed: ' + data.message);
+                      }
+                  });
+            }
+        }
+
+        function startDrawingROI() {
+            drawing = true;
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+        }
+
+        function startDrawing(e) {
+            if (!drawing) return;
+            startX = e.offsetX;
+            startY = e.offsetY;
+        }
+
+        function draw(e) {
+            if (!drawing) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawROIs();
+            ctx.strokeStyle = 'blue';
+            ctx.strokeRect(startX, startY, e.offsetX - startX, e.offsetY - startY);
+        }
+
+        function stopDrawing(e) {
+            if (!drawing) return;
+            drawing = false;
+            socket.emit('add_roi', {
+                x1: Math.min(startX, e.offsetX),
+                y1: Math.min(startY, e.offsetY),
+                x2: Math.max(startX, e.offsetX),
+                y2: Math.max(startY, e.offsetY)
+            });
+            canvas.removeEventListener('mousedown', startDrawing);
+            canvas.removeEventListener('mousemove', draw);
+            canvas.removeEventListener('mouseup', stopDrawing);
+        }
+
+        function drawROIs() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            rois.forEach((roi, index) => {
+                ctx.strokeStyle = 'blue';
+                ctx.strokeRect(roi.x1, roi.y1, roi.x2 - roi.x1, roi.y2 - roi.y1);
+                ctx.fillStyle = 'blue';
+                ctx.font = '14px Arial';
+                ctx.fillText(`Zone ${index + 1}`, roi.x1, roi.y1 - 10);
+            });
+        }
+
+        function removeLastROI() {
+            if (rois.length > 0) {
+                socket.emit('remove_roi', { index: rois.length - 1 });
+            }
+        }
+
+        function generateReport() {
+            fetch('/generate_report')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        alert(`Report generated: ${data.filename}`);
+                        window.open(data.filename);
+                    }
+                });
+        }
+
+        videoFrame.onload = () => {
+            canvas.width = videoFrame.width;
+            canvas.height = videoFrame.height;
+        };
+    </script>

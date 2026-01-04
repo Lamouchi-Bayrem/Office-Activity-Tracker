@@ -1,0 +1,62 @@
+#dashboard {
+    margin: 20px;
+    padding: 20px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background-color: #f9f9f9;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+#dashboard h3 {
+    color: #333;
+    font-size: 24px;
+    margin-bottom: 15px;
+}
+
+.zone-text-stats {
+    margin-bottom: 20px;
+}
+
+.zone-text-stats h4 {
+    font-size: 18px;
+    color: #444;
+    margin-bottom: 10px;
+}
+
+.zone-stat {
+    font-size: 16px;
+    color: #555;
+    padding: 5px 0;
+    border-bottom: 1px solid #eee;
+}
+
+#zoneChart {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.roi-controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.roi-controls button {
+    padding: 10px 20px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.roi-controls button:hover {
+    background-color: #0056b3;
+}
+
+.video-container {
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+}
